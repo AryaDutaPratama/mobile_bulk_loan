@@ -51,12 +51,12 @@ Route::prefix('admin')->group(function () {
 Route::get('/manajemen-admin', [AdminManagementController::class, 'index'])->name('admin.management.index');
 Route::post('/manajemen-admin', [AdminManagementController::class, 'store'])->name('admin.management.store');
 Route::delete('/manajemen-admin/{admin}', [AdminManagementController::class, 'destroy'])
-     ->name('admin.management.destroy');
+    ->name('admin.management.destroy');
 // ROUTE MANAJEMEN AKUN PENGGUNA
 Route::get('/akun-pengguna', [AkunPenggunaController::class, 'index'])->name('admin.akun_pengguna.index');
 // Pastikan parameter di sini adalah {user}
 Route::delete('/akun-pengguna/{user}', [AkunPenggunaController::class, 'destroy'])
-     ->name('admin.akun_pengguna.destroy');
+    ->name('admin.akun_pengguna.destroy');
 
 /*ADMIN - MANAJEMEN BUKU*/
 Route::prefix('admin')->group(function () {
@@ -68,6 +68,10 @@ Route::prefix('admin')->group(function () {
     Route::get('/books/{book}/edit', [BookController::class, 'edit'])->name('admin.books.edit');
     Route::put('/books/{book}', [BookController::class, 'update'])->name('admin.books.update');
     Route::delete('/books/{book}', [BookController::class, 'destroy'])->name('admin.books.destroy');
+    // Route untuk download template Excel
+    Route::get('/admin/books/template', [BookController::class, 'downloadTemplate'])->name('books.template');
+    // Route untuk memproses import Excel
+    Route::post('/admin/books/import', [BookController::class, 'importExcel'])->name('books.import');
 
     Route::get('/categories', [CategoryController::class, 'index'])->name('admin.categories');
     Route::post('/categories', [CategoryController::class, 'store'])->name('admin.categories.store');
@@ -106,10 +110,10 @@ Route::prefix('admin/sirkulasi')->group(function () {
     Route::put('/approval/{LoanRequest}/reject', [ApprovalController::class, 'reject'])
         ->name('sirkulasi.approvals.reject');
 
-    // Loans
+    // // Loans
 
-    Route::get('/loans/{loan}/items', [LoanController::class, 'items'])
-        ->name('sirkulasi.loans.items');
+    // Route::get('/loans/{loan}/items', [LoanController::class, 'items'])
+    //     ->name('sirkulasi.loans.items');
 });
 
 Route::prefix('pengembalian')->name('sirkulasi.returns.')->group(function () {
@@ -138,12 +142,14 @@ Route::prefix('pengembalian')->name('sirkulasi.returns.')->group(function () {
     Route::get('/cetak-laporan', [ReturnController::class, 'cetakLaporan'])
         ->name('cetak_pdf');
 
+    Route::get('/cetak-laporan-penolakan', [ReturnController::class, 'cetakPdfPenolakan'])
+        ->name('cetak_pdf_penolakan');
+
     Route::get('/riwayat/{loan}/cetak-bukti', [ReturnController::class, 'cetakBukti'])
         ->name('cetak_bukti');
 
     Route::get('/riwayat/{loan}', [ReturnController::class, 'show'])
         ->name('show');
-
 });
 
 /* =====================
@@ -164,25 +170,48 @@ Route::middleware('auth:web')->prefix('user')->group(function () {
 /* =====================
 | USER PEMINJAMAN
 ===================== */
-Route::middleware('auth')->prefix('user/peminjaman')->group(function () {
+// Route::middleware('auth')->prefix('user/peminjaman')->group(function () {
+
+//     // STEP 1
+//     Route::get('step-1', [LoanRequestController::class, 'step1'])
+//         ->name('user.peminjaman.step1');
+//     Route::post('step-1', [LoanRequestController::class, 'storeStep1'])
+//         ->name('user.peminjaman.step1.store');
+
+//     // STEP 2
+//     Route::get('step-2', [LoanRequestController::class, 'step2'])
+//         ->name('user.peminjaman.step2');
+//     Route::post('step-2', [LoanRequestController::class, 'storeStep2'])
+//         ->name('user.peminjaman.step2.store');
+
+//     // STEP 3
+//     Route::get('step-3', [LoanRequestController::class, 'step3'])
+//         ->name('user.peminjaman.step3');
+//     Route::post('step-3', [LoanRequestController::class, 'storeStep3'])
+//         ->name('user.peminjaman.step3.store');
+
+//     Route::post('/peminjaman/step-3/draft', [LoanRequestController::class, 'storeDraft'])->name('peminjaman.storeDraft');
+//     Route::get('/peminjaman/draft/{id}/edit', [LoanRequestController::class, 'editDraft'])->name('peminjaman.editDraft');
+// });
+
+Route::middleware('auth')->prefix('user/peminjaman')->name('user.peminjaman.')->group(function () {
 
     // STEP 1
-    Route::get('step-1', [LoanRequestController::class, 'step1'])
-        ->name('user.peminjaman.step1');
-    Route::post('step-1', [LoanRequestController::class, 'storeStep1'])
-        ->name('user.peminjaman.step1.store');
+    Route::get('step-1', [LoanRequestController::class, 'step1'])->name('step1');
+    Route::post('step-1', [LoanRequestController::class, 'storeStep1'])->name('step1.store');
 
     // STEP 2
-    Route::get('step-2', [LoanRequestController::class, 'step2'])
-        ->name('user.peminjaman.step2');
-    Route::post('step-2', [LoanRequestController::class, 'storeStep2'])
-        ->name('user.peminjaman.step2.store');
+    Route::get('step-2', [LoanRequestController::class, 'step2'])->name('step2');
+    Route::post('step-2', [LoanRequestController::class, 'storeStep2'])->name('step2.store');
 
     // STEP 3
-    Route::get('step-3', [LoanRequestController::class, 'step3'])
-        ->name('user.peminjaman.step3');
-    Route::post('step-3', [LoanRequestController::class, 'storeStep3'])
-        ->name('user.peminjaman.step3.store');
+    Route::get('step-3', [LoanRequestController::class, 'step3'])->name('step3');
+    Route::post('step-3', [LoanRequestController::class, 'storeStep3'])->name('step3.store');
+
+    // DRAFT ROUTES
+    Route::post('step-3/draft', [LoanRequestController::class, 'storeDraft'])->name('storeDraft');
+    Route::get('draft/{id}/edit', [LoanRequestController::class, 'editDraft'])->name('editDraft');
+    Route::post('draft/{id}/submit', [LoanRequestController::class, 'submitDraft'])->name('submitDraft');
 });
 
 

@@ -13,11 +13,11 @@
                 style="font-weight: bold; display: flex; align-items: center; gap: 8px; text-decoration: none;">
                 <i class="fa fa-file-excel"></i> Export Excel
             </a>
-            {{-- TOMBOL CETAK PDF --}}
-            <a target="_blank" href="{{ route('sirkulasi.returns.cetak_pdf', request()->all()) }}" class="btn btn-danger"
-                style="font-weight: bold; display: flex; align-items: center; gap: 8px; text-decoration: none;">
+            {{-- TOMBOL CETAK PDF (MEMICU MODAL) --}}
+            <button type="button" data-bs-toggle="modal" data-bs-target="#modalPilihanPdf" class="btn btn-danger"
+                style="font-weight: bold; display: flex; align-items: center; gap: 8px; border: none;">
                 <i class="fa fa-file-pdf"></i> Cetak Laporan PDF
-            </a>
+            </button>
         </div>
     </div>
 
@@ -173,5 +173,50 @@
 
             </div>
         @endif
+    </div>
+    {{-- MODAL PILIHAN CETAK PDF --}}
+    <div class="modal fade" id="modalPilihanPdf" tabindex="-1" aria-labelledby="modalPilihanPdfLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content"
+                style="border-radius: 16px; border: none; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+                <div class="modal-header" style="border-bottom: 1px solid #f1f5f9; padding: 20px 24px;">
+                    <h5 class="modal-title" id="modalPilihanPdfLabel"
+                        style="font-weight: 700; color: #1e293b; display: flex; align-items: center; gap: 10px;">
+                        <i class="fa fa-print" style="color: #dc2626;"></i> Pilih Jenis Laporan
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body" style="padding: 30px 24px; text-align: center;">
+                    <p style="color: #64748b; margin-bottom: 25px; font-size: 15px;">Silakan pilih dokumen laporan yang
+                        ingin Anda cetak dalam format PDF. Filter pencarian akan otomatis diterapkan pada laporan.</p>
+
+                    <div style="display: flex; flex-direction: column; gap: 15px;">
+                        {{-- Tombol 1: Laporan Peminjaman Selesai --}}
+                        <a target="_blank" href="{{ route('sirkulasi.returns.cetak_pdf', request()->all()) }}"
+                            class="btn"
+                            style="background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe; padding: 14px; border-radius: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; transition: all 0.2s ease;"
+                            onmouseover="this.style.background='#e0e7ff'" onmouseout="this.style.background='#eef2ff'">
+                            <i class="fa fa-check-circle" style="font-size: 20px;"></i>
+                            Cetak Laporan Peminjaman Selesai
+                        </a>
+
+                        {{-- Tombol 2: Laporan Riwayat Penolakan --}}
+                        <a target="_blank" href="{{ route('sirkulasi.returns.cetak_pdf_penolakan', request()->all()) }}"
+                            class="btn"
+                            style="background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; padding: 14px; border-radius: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; transition: all 0.2s ease;"
+                            onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='#fef2f2'">
+                            <i class="fa fa-ban" style="font-size: 20px;"></i>
+                            Cetak Riwayat Penolakan
+                        </a>
+                    </div>
+                </div>
+
+                <div class="modal-footer" style="border-top: 1px solid #f1f5f9; padding: 16px 24px;">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
+                        style="border-radius: 8px; font-weight: 600; padding: 10px 20px;">Batal</button>
+                </div>
+            </div>
+        </div>
     </div>
 @endsection

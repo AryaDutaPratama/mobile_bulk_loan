@@ -92,6 +92,17 @@
             <div style="border: 2px dashed #cbd5e1; padding: 15px; border-radius: 10px; background: #faf8ff;">
                 <input type="file" name="surat_pengajuan" accept="application/pdf" required style="width: 100%;">
             </div>
+            {{-- Tampilkan indikator jika file sudah ada --}}
+            @if (session('existing_surat_pengajuan'))
+                <div class="alert alert-info"
+                    style="margin-bottom: 10px; padding: 10px; background: #e9ecef; border-radius: 5px;">
+                    📄 <strong>File Surat Terunggah:</strong>
+                    <a href="{{ asset('storage/' . session('existing_surat_pengajuan')) }}" target="_blank">Lihat
+                        Dokumen</a>
+                    <br>
+                    <small class="text-muted">*Biarkan kosong jika tidak ingin mengganti dokumen.</small>
+                </div>
+            @endif
             <small style="color: #64748b; display: block; margin-top: 8px;">
                 <i class="fa fa-info-circle"></i> Pastikan surat bertanda tangan basah dan berstempel resmi dari instansi
                 terkait.
@@ -113,15 +124,27 @@
 
         {{-- NAVIGASI BUTTONS --}}
         <div class="form-actions"
-            style="margin-top: 30px; display: flex; justify-content: space-between; border-top: 1px solid #e2e8f0; padding-top: 20px;">
+            style="margin-top: 30px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #e2e8f0; padding-top: 20px;">
+            {{-- SISI KIRI --}}
             <a href="{{ route('user.peminjaman.step2') }}" class="btn-secondary"
                 style="padding: 10px 20px; border-radius: 8px; text-decoration: none;">
                 Kembali ke Step 2
             </a>
-            <button type="submit" class="btn-primary"
-                style="padding: 10px 24px; border-radius: 8px; background: var(--primary-purple); border: none;">
-                Kirim Pengajuan
-            </button>
+
+            {{-- SISI KANAN (Aksi Utama) --}}
+            <div style="display: flex; gap: 12px; align-items: center;">
+                {{-- Tombol Simpan Draft --}}
+                <button type="submit" formaction="{{ route('user.peminjaman.storeDraft') }}" class="btn-third"
+                    style="padding: 10px 24px; border-radius: 8px; background: var(--primary-white); border: 1px solid var(--primary-purple); color: var(--primary-purple); cursor: pointer;">
+                    Simpan Draft
+                </button>
+
+                {{-- Tombol Kirim Pengajuan --}}
+                <button type="submit" class="btn-primary"
+                    style="padding: 10px 24px; border-radius: 8px; background: var(--primary-purple); color: white; border: none; cursor: pointer;">
+                    Kirim Pengajuan
+                </button>
+            </div>
         </div>
     </form>
 

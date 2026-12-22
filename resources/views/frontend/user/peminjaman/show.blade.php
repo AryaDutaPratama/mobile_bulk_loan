@@ -246,10 +246,44 @@
                 </div>
             </div>
             {{-- AKSI --}}
-            <div class="form-actions" style="margin-top: 25px;">
+            <div class="form-actions"
+                style="margin-top: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                 <a href="{{ route('user.loan_requests.index') }}" class="btn-secondary">
                     &larr; Kembali ke Daftar
                 </a>
+
+                @if ($loanRequest->status === 'draft')
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        {{-- Tombol Delete Draft --}}
+                        <form action="{{ route('user.loan_requests.destroy', $loanRequest->loan_request_id) }}"
+                            method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus draft ini?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-outline-danger"
+                                style="padding: 9px 16px; border-radius: 8px; border: 1px solid #dc3545; color: #dc3545; background: transparent; cursor: pointer;">
+                                Hapus Draft
+                            </button>
+                        </form>
+
+                        {{-- Tombol Edit Draft (Lanjutkan Pengajuan) --}}
+                        <a href="{{ route('user.peminjaman.editDraft', $loanRequest->loan_request_id) }}"
+                            class="btn btn-outline-primary"
+                            style="padding: 9px 16px; border-radius: 8px; border: 1px solid var(--primary-purple); color: var(--primary-purple); text-decoration: none;">
+                            Edit / Lanjutkan
+                        </a>
+
+                        {{-- Tombol Submit Direct --}}
+                        <form action="{{ route('user.peminjaman.submitDraft', $loanRequest->loan_request_id) }}"
+                            method="POST"
+                            onsubmit="return confirm('Apakah Anda yakin ingin mengajukan permohonan ini secara resmi?')">
+                            @csrf
+                            <button type="submit" class="btn btn-primary"
+                                style="padding: 9px 18px; border-radius: 8px; background: var(--primary-purple); color: white; border: none; cursor: pointer;">
+                                Kirim Pengajuan
+                            </button>
+                        </form>
+                    </div>
+                @endif
             </div>
         </div>
 

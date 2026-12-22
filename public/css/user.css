@@ -3,6 +3,8 @@
     --bg-dark-purple: #03045E;
     --bg-medium-purple: #0077B6;
     --primary-purple: #0077B6;
+    --primary-gray: #64748b;
+    --primary-white: #ffffff;
     --accent-purple: #00B4D8;
     --light-lavender: #CAF0F8;
     --light-cream: #f4fafc;
@@ -622,6 +624,23 @@ body {
     text-decoration: none;
     border: none;
     cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-third {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--primary-white);
+    color: var(--primary-purple);
+    padding: 10px 20px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 13px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(124, 58, 237, 0.2);
     transition: all 0.3s ease;
 }
 

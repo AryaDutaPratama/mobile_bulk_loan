@@ -14,46 +14,46 @@ use Illuminate\Support\Facades\DB;
 class ReturnController extends Controller
 {
     public function index(Request $request)
-{
-    // Peminjaman aktif (on_loan) yang belum dikembalikan
-    $search = $request->search;
+    {
+        // Peminjaman aktif (on_loan) yang belum dikembalikan
+        $search = $request->search;
 
-    $loans = Loan::with([
-        'loanRequest',
-        'items'
-    ])
-        ->where('status', 'on_loan')
-        ->when($search, function ($query) use ($search) {
-            $query->where(function ($q) use ($search) {
+        $loans = Loan::with([
+            'loanRequest',
+            'items'
+        ])
+            ->where('status', 'on_loan')
+            ->when($search, function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
 
-                // 1. Pencarian normal ke kolom loan_id
-                $q->where('loan_id', 'like', "%{$search}%");
+                    // 1. Pencarian normal ke kolom loan_id
+                    $q->where('loan_id', 'like', "%{$search}%");
 
-                // 2. Pencarian Cerdas "LOAN-XXXX" (Menerjemahkan LOAN-0012 menjadi 12)
-                if (stripos($search, 'LOAN-') !== false) {
-                    $numericId = (int) str_ireplace('LOAN-', '', $search);
-                    $q->orWhere('loan_id', $numericId);
-                }
+                    // 2. Pencarian Cerdas "LOAN-XXXX" (Menerjemahkan LOAN-0012 menjadi 12)
+                    if (stripos($search, 'LOAN-') !== false) {
+                        $numericId = (int) str_ireplace('LOAN-', '', $search);
+                        $q->orWhere('loan_id', $numericId);
+                    }
 
-                // 3. Pencarian Nama Peminjam & Instansi
-                $q->orWhereHas('loanRequest', function ($q2) use ($search) {
-                    $q2->where('nama_lengkap', 'like', "%{$search}%")
-                       ->orWhere('nama_instansi', 'like', "%{$search}%");
+                    // 3. Pencarian Nama Peminjam & Instansi
+                    $q->orWhereHas('loanRequest', function ($q2) use ($search) {
+                        $q2->where('nama_lengkap', 'like', "%{$search}%")
+                            ->orWhere('nama_instansi', 'like', "%{$search}%");
+                    });
                 });
-            });
-        })
-        ->latest('loan_id') // Urutkan berdasarkan loan_id
-        ->get();
+            })
+            ->latest('loan_id') // Urutkan berdasarkan loan_id
+            ->get();
 
-    return view('backend.sirkulasi.returns.index', compact('loans', 'search'));
-}
+        return view('backend.sirkulasi.returns.index', compact('loans', 'search'));
+    }
 
     /* STEP 1 */
     public function step1(Loan $loan)
     {
         // Route Model Binding otomatis menggunakan 'loan_id' 
         // karena di Model Loan.php sudah diset $primaryKey = 'loan_id'
-        
+
         // Pastikan memuat relasi yang dibutuhkan
         $loan->load(['loanRequest.user', 'items']);
 
@@ -125,7 +125,7 @@ class ReturnController extends Controller
                 $item->update([
                     'qty_baik'  => $qtyBaik,
                     'qty_rusak' => $qtyRusak,
-                    'qty_hilang'=> $qtyHilang,
+                    'qty_hilang' => $qtyHilang,
                 ]);
 
                 // Update statistik di tabel Books menggunakan book_id
@@ -168,12 +168,12 @@ class ReturnController extends Controller
 
             // 1. GEMBOK KEAMANAN: Pakai admin_id, bukan id
             ->when($admin && $admin->role !== 'super_admin', function ($query) use ($admin) {
-                $query->where('admin_id', $admin->admin_id); 
+                $query->where('admin_id', $admin->admin_id);
             })
 
             ->when($search, function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
-                    
+
                     // 2. Pencarian berdasarkan loan_id
                     $q->where('loan_id', 'like', "%{$search}%");
 
@@ -190,7 +190,7 @@ class ReturnController extends Controller
 
                     $q->orWhereHas('loanRequest', function ($q2) use ($search) {
                         $q2->where('nama_lengkap', 'like', "%{$search}%")
-                           ->orWhere('nama_instansi', 'like', "%{$search}%");
+                            ->orWhere('nama_instansi', 'like', "%{$search}%");
                     });
                 });
             })
@@ -206,90 +206,90 @@ class ReturnController extends Controller
         return view('backend.sirkulasi.returns.history', compact('loans', 'search', 'bulan', 'tahun'));
     }
 
-   public function exportExcel(Request $request)
-{
-    $search = $request->search;
-    $bulan  = $request->bulan;
-    $tahun  = $request->tahun;
+    public function exportExcel(Request $request)
+    {
+        $search = $request->search;
+        $bulan  = $request->bulan;
+        $tahun  = $request->tahun;
 
-    $admin = auth('admin')->check() ? auth('admin')->user() : auth()->user();
+        $admin = auth('admin')->check() ? auth('admin')->user() : auth()->user();
 
-    // 1. Query menggunakan relasi dan filter admin_id yang baru
-    $loans = Loan::with(['loanRequest', 'items.book', 'admin'])
-        ->where('status', 'returned')
+        // 1. Query menggunakan relasi dan filter admin_id yang baru
+        $loans = Loan::with(['loanRequest', 'items.book', 'admin'])
+            ->where('status', 'returned')
 
-        // 2. GEMBOK KEAMANAN (Pakai admin_id)
-        ->when($admin && $admin->role !== 'super_admin', function ($query) use ($admin) {
-            $query->where('admin_id', $admin->admin_id);
-        })
+            // 2. GEMBOK KEAMANAN (Pakai admin_id)
+            ->when($admin && $admin->role !== 'super_admin', function ($query) use ($admin) {
+                $query->where('admin_id', $admin->admin_id);
+            })
 
-        ->when($search, function ($query) use ($search) {
-            $query->where(function ($q) use ($search) {
-                // 3. PENCARIAN CERDAS (Menggunakan loan_id)
-                $q->where('loan_id', 'like', "%{$search}%");
+            ->when($search, function ($query) use ($search) {
+                $query->where(function ($q) use ($search) {
+                    // 3. PENCARIAN CERDAS (Menggunakan loan_id)
+                    $q->where('loan_id', 'like', "%{$search}%");
 
-                $q->orWhereHas('admin', function ($qAdmin) use ($search) {
-                    $qAdmin->where('name', 'like', "%{$search}%");
+                    $q->orWhereHas('admin', function ($qAdmin) use ($search) {
+                        $qAdmin->where('name', 'like', "%{$search}%");
+                    });
+
+                    if (stripos($search, 'LOAN-') !== false) {
+                        $numericId = (int) str_ireplace('LOAN-', '', $search);
+                        $q->orWhere('loan_id', $numericId);
+                    }
+
+                    $q->orWhereHas('loanRequest', function ($q2) use ($search) {
+                        $q2->where('nama_lengkap', 'like', "%{$search}%")
+                            ->orWhere('nama_instansi', 'like', "%{$search}%");
+                    });
                 });
+            })
+            ->when($bulan, fn($q) => $q->whereMonth('updated_at', $bulan))
+            ->when($tahun, fn($q) => $q->whereYear('updated_at', $tahun))
+            ->orderBy('updated_at', 'desc')
+            ->get();
 
-                if (stripos($search, 'LOAN-') !== false) {
-                    $numericId = (int) str_ireplace('LOAN-', '', $search);
-                    $q->orWhere('loan_id', $numericId);
-                }
+        $fileName = 'Laporan_Pengembalian_Sirkulasi_' . date('Ymd_His') . '.csv';
+        // tabel excel
+        $headers = [
+            "Content-type"        => "text/csv; charset=UTF-8",
+            "Content-Disposition" => "attachment; filename=$fileName",
+            "Pragma"              => "no-cache",
+            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+            "Expires"             => "0"
+        ];
 
-                $q->orWhereHas('loanRequest', function ($q2) use ($search) {
-                    $q2->where('nama_lengkap', 'like', "%{$search}%")
-                       ->orWhere('nama_instansi', 'like', "%{$search}%");
-                });
-            });
-        })
-        ->when($bulan, fn($q) => $q->whereMonth('updated_at', $bulan))
-        ->when($tahun, fn($q) => $q->whereYear('updated_at', $tahun))
-        ->orderBy('updated_at', 'desc')
-        ->get();
+        $callback = function () use ($loans) {
+            $file = fopen('php://output', 'w');
+            fputs($file, $bom = (chr(0xEF) . chr(0xBB) . chr(0xBF)));
 
-    $fileName = 'Laporan_Pengembalian_Sirkulasi_' . date('Ymd_His') . '.csv';
-    // tabel excel
-    $headers = [
-        "Content-type"        => "text/csv; charset=UTF-8",
-        "Content-Disposition" => "attachment; filename=$fileName",
-        "Pragma"              => "no-cache",
-        "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
-        "Expires"             => "0"
-    ];
+            $columns = ['No', 'ID Transaksi', 'Nama Peminjam', 'Instansi', 'Tanggal Pinjam', 'Tanggal Kembali', 'Admin Penyetuju', 'Total Buku', 'Rincian Buku'];
+            fputcsv($file, $columns, ';');
 
-    $callback = function () use ($loans) {
-        $file = fopen('php://output', 'w');
-        fputs($file, $bom = (chr(0xEF) . chr(0xBB) . chr(0xBF)));
+            foreach ($loans as $index => $loan) {
+                $rincianBuku = $loan->items->map(function ($item) {
+                    return ($item->book->judul ?? 'Buku') . ' (' . $item->qty . ' buku)';
+                })->implode(', ');
 
-        $columns = ['No', 'ID Transaksi', 'Nama Peminjam', 'Instansi', 'Tanggal Pinjam', 'Tanggal Kembali', 'Admin Penyetuju', 'Total Buku', 'Rincian Buku'];
-        fputcsv($file, $columns, ';');
+                $row = [
+                    'No'              => $index + 1,
+                    // Gunakan loan_id untuk format ID Transaksi
+                    'ID Transaksi'    => 'LOAN-' . str_pad($loan->loan_id, 4, '0', STR_PAD_LEFT),
+                    'Nama Peminjam'   => $loan->loanRequest->nama_lengkap ?? '-',
+                    'Instansi'        => $loan->loanRequest->nama_instansi ?: 'Individu / Pribadi',
+                    'Tanggal Pinjam'  => \Carbon\Carbon::parse($loan->tanggal_pinjam)->format('Y-m-d'),
+                    'Tanggal Kembali' => \Carbon\Carbon::parse($loan->updated_at)->format('Y-m-d'),
+                    'Admin Penyetuju' => $loan->admin ? $loan->admin->name : '-',
+                    'Total Buku'      => $loan->items->sum('qty'),
+                    'Rincian Buku'    => $rincianBuku,
+                ];
 
-        foreach ($loans as $index => $loan) {
-            $rincianBuku = $loan->items->map(function ($item) {
-                return ($item->book->judul ?? 'Buku') . ' (' . $item->qty . ' buku)';
-            })->implode(', ');
+                fputcsv($file, array_values($row), ';');
+            }
+            fclose($file);
+        };
 
-            $row = [
-                'No'              => $index + 1,
-                // Gunakan loan_id untuk format ID Transaksi
-                'ID Transaksi'    => 'LOAN-' . str_pad($loan->loan_id, 4, '0', STR_PAD_LEFT), 
-                'Nama Peminjam'   => $loan->loanRequest->nama_lengkap ?? '-',
-                'Instansi'        => $loan->loanRequest->nama_instansi ?: 'Individu / Pribadi',
-                'Tanggal Pinjam'  => \Carbon\Carbon::parse($loan->tanggal_pinjam)->format('Y-m-d'),
-                'Tanggal Kembali' => \Carbon\Carbon::parse($loan->updated_at)->format('Y-m-d'),
-                'Admin Penyetuju' => $loan->admin ? $loan->admin->name : '-',
-                'Total Buku'      => $loan->items->sum('qty'),
-                'Rincian Buku'    => $rincianBuku,
-            ];
-
-            fputcsv($file, array_values($row), ';');
-        }
-        fclose($file);
-    };
-
-    return response()->stream($callback, 200, $headers);
-}
+        return response()->stream($callback, 200, $headers);
+    }
     public function cetakLaporan(Request $request)
     // Cetak seluruh laporan pengembalian buku dalam format PDF
     {
@@ -321,10 +321,10 @@ class ReturnController extends Controller
                         $numericId = (int) str_ireplace('LOAN-', '', $search);
                         $q->orWhere('loan_id', $numericId); // Gunakan loan_id
                     }
-                    
+
                     $q->orWhereHas('loanRequest', function ($q2) use ($search) {
                         $q2->where('nama_lengkap', 'like', "%{$search}%")
-                           ->orWhere('nama_instansi', 'like', "%{$search}%");
+                            ->orWhere('nama_instansi', 'like', "%{$search}%");
                     });
                 });
             })
@@ -339,6 +339,41 @@ class ReturnController extends Controller
 
         return view('backend.sirkulasi.returns.cetak-laporan', compact('loans', 'bulan', 'tahun'));
     }
+
+    public function cetakPdfPenolakan(Request $request)
+    {
+        $query = LoanRequest::where('status', 'rejected');
+
+        // Filter Pencarian
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_lengkap', 'like', "%{$search}%")
+                    ->orWhere('nama_instansi', 'like', "%{$search}%")
+                    ->orWhere('loan_request_id', 'like', "%{$search}%");
+            });
+        }
+
+        // Filter Bulan
+        if ($request->filled('bulan')) {
+            $query->whereMonth('updated_at', $request->bulan);
+        }
+
+        // Filter Tahun
+        if ($request->filled('tahun')) {
+            $query->whereYear('updated_at', $request->tahun);
+        }
+
+        // Ambil semua data tanpa paginasi untuk kebutuhan cetak laporan
+        $rejectedRequests = $query->orderBy('updated_at', 'desc')->get();
+
+        // Load view PDF (Asumsi menggunakan barryvdh/laravel-dompdf)
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('backend.sirkulasi.returns.pdf_penolakan', compact('rejectedRequests'))
+            ->setPaper('a4', 'landscape');
+
+        return $pdf->stream('Laporan_Riwayat_Penolakan.pdf');
+    }
+
     public function show(Loan $loan)
     {
         abort_if($loan->status !== 'returned', 404);
@@ -350,7 +385,7 @@ class ReturnController extends Controller
 
         return view('backend.sirkulasi.returns.show', compact('loan'));
     }
-    
+
     public function cetakDetail(Loan $loan)
     {
         //Cetak bukti peminjaman aktif
@@ -359,7 +394,7 @@ class ReturnController extends Controller
         // belongsToMany dengan foreign key yang sesuai (loan_request_id, category_id)
         $loan->load([
             'loanRequest.user',
-            'loanRequest.categories', 
+            'loanRequest.categories',
             'items.book.category'
         ]);
 
@@ -378,7 +413,7 @@ class ReturnController extends Controller
                 ->with('error', 'Peminjaman ini belum dikembalikan, tidak dapat mencetak bukti.');
         }
         $loan->load([
-            'loanRequest', 
+            'loanRequest',
             'items.book.category'
         ]);
 

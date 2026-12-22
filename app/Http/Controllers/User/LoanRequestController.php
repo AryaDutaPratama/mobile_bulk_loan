@@ -31,7 +31,7 @@ class LoanRequestController extends Controller
 
     public function storeStep1(Request $request)
     {
-        
+
         $validated = $request->validate([
             'no_identitas'     => 'required|string|max:30',
             'no_hp'            => 'required|string|max:20',
@@ -106,27 +106,45 @@ class LoanRequestController extends Controller
 
     public function storeStep3(Request $request)
     {
+        $hasExistingFile = session()->has('existing_surat_pengajuan');
+
+        // Jika sudah ada file lama, upload file baru jadi optional (nullable)
         $request->validate([
-            'surat_pengajuan' => 'required|mimes:pdf|max:2048',
+            'surat_pengajuan' => $hasExistingFile ? 'nullable|mimes:pdf|max:2048' : 'required|mimes:pdf|max:2048',
             'setuju_syarat'   => 'required'
         ], [
-            'surat_pengajuan.max'      => 'Ukuran file surat pengajuan tidak boleh melebihi 2MB.',
             'surat_pengajuan.required' => 'Dokumen surat pengajuan wajib diunggah.',
             'surat_pengajuan.mimes'    => 'Dokumen yang diunggah harus berupa file PDF.',
+            'surat_pengajuan.max'      => 'Ukuran file tidak boleh melebihi 2MB.',
         ]);
 
         $step1 = session('step1_data');
         $step2 = session('step2_data');
+        $draftId = session('draft_id');
+        $existingFilePath = session('existing_surat_pengajuan');
 
         if (!$step1 || !$step2) {
             return redirect()->route('user.peminjaman.step1')
-                ->with('error', 'Sesi pengajuan tidak valid. Silakan mulai kembali dari awal.');
+                ->with('error', 'Sesi pengajuan tidak valid.');
         }
 
-        DB::transaction(function () use ($request, $step1, $step2) {
-            $path = $request->file('surat_pengajuan')->store('surat_pengajuan', 'public');
+        DB::transaction(function () use ($request, $step1, $step2, $draftId, $existingFilePath) {
+            $loan = $draftId
+                ? LoanRequest::where('user_id', Auth::id())->findOrFail($draftId)
+                : new LoanRequest();
 
-            $loan = LoanRequest::create([
+            // Tentukan path file yang dipakai
+            $filePath = $existingFilePath;
+
+            // Jika user mengunggah file baru, hapus file lama dan simpan yang baru
+            if ($request->hasFile('surat_pengajuan')) {
+                if ($existingFilePath && Storage::disk('public')->exists($existingFilePath)) {
+                    Storage::disk('public')->delete($existingFilePath);
+                }
+                $filePath = $request->file('surat_pengajuan')->store('surat_pengajuan', 'public');
+            }
+
+            $loan->fill([
                 'user_id'          => Auth::id(),
                 'nama_lengkap'     => $step1['nama_lengkap'],
                 'email_peminjam'   => $step1['email_peminjam'],
@@ -141,18 +159,19 @@ class LoanRequestController extends Controller
                 'tanggal_pinjam'    => $step2['tanggal_pinjam'],
                 'durasi_peminjaman' => $step2['durasi_peminjaman'],
                 'jumlah_buku'       => $step2['jumlah_buku'],
-                'surat_pengajuan'  => $path,
+                'surat_pengajuan'  => $filePath,
                 'status'           => 'pending',
                 'current_step'     => 3,
             ]);
 
+            $loan->save();
             $loan->categories()->sync($step2['category_ids']);
         });
 
-        session()->forget(['step1_data', 'step2_data']);
+        session()->forget(['step1_data', 'step2_data', 'draft_id', 'existing_surat_pengajuan']);
 
         return redirect()->route('user.loan_requests.index')
-            ->with('success', 'Pengajuan berhasil dikirim dan sedang menunggu persetujuan.');
+            ->with('success', 'Pengajuan berhasil dikirim.');
     }
 
     public function show(LoanRequest $loanRequest)
@@ -161,9 +180,140 @@ class LoanRequestController extends Controller
         return view('frontend.user.peminjaman.show', compact('loanRequest'));
     }
 
-    public function destroy(LoanRequest $loanRequest)
+    // public function destroy(LoanRequest $loanRequest)
+    // {
+    //     $loanRequest->delete();
+    //     return redirect()->route('user.loan_requests.index')->with('success', 'Dihapus');
+    // }
+
+
+
+    public function storeDraft(Request $request)
     {
+        $step1 = session('step1_data');
+        $step2 = session('step2_data');
+        $draftId = session('draft_id'); // Ambil draft_id dari session jika ada
+
+        if (!$step1 || !$step2) {
+            return redirect()->route('user.peminjaman.step1')
+                ->with('error', 'Sesi pengajuan tidak valid untuk disimpan sebagai draft.');
+        }
+
+        DB::transaction(function () use ($request, $step1, $step2, $draftId) {
+            $loan = $draftId
+                ? LoanRequest::where('user_id', Auth::id())->findOrFail($draftId)
+                : new LoanRequest();
+
+            if ($request->hasFile('surat_pengajuan')) {
+                if ($loan->surat_pengajuan && Storage::disk('public')->exists($loan->surat_pengajuan)) {
+                    Storage::disk('public')->delete($loan->surat_pengajuan);
+                }
+                $loan->surat_pengajuan = $request->file('surat_pengajuan')->store('surat_pengajuan', 'public');
+            }
+
+            $loan->fill([
+                'user_id'          => Auth::id(),
+                'nama_lengkap'     => $step1['nama_lengkap'],
+                'email_peminjam'   => $step1['email_peminjam'],
+                'no_identitas'     => $step1['no_identitas'],
+                'no_hp'            => $step1['no_hp'],
+                'jabatan_peminjam' => $step1['jabatan_peminjam'],
+                'nama_instansi'    => $step1['nama_instansi'],
+                'jenis_instansi'   => $step1['jenis_instansi'],
+                'alamat_instansi'  => $step1['alamat_instansi'],
+                'email_instansi'   => $step1['email_instansi'] ?? null,
+                'telepon_instansi' => $step1['telepon_instansi'] ?? null,
+                'tanggal_pinjam'    => $step2['tanggal_pinjam'],
+                'durasi_peminjaman' => $step2['durasi_peminjaman'],
+                'jumlah_buku'       => $step2['jumlah_buku'],
+                'status'           => 'draft',
+                'current_step'     => 3,
+            ]);
+
+            $loan->save();
+            $loan->categories()->sync($step2['category_ids']);
+        });
+
+        session()->forget(['step1_data', 'step2_data', 'draft_id']);
+
+        return redirect()->route('user.loan_requests.index')
+            ->with('success', 'Pengajuan berhasil disimpan sebagai Draft.');
+    }
+
+    // Method untuk memuat kembali draft ke sesi pengajuan
+    // app/Http/Controllers/User/LoanRequestController.php
+
+    public function editDraft($id)
+    {
+        $loanRequest = LoanRequest::with('categories')
+            ->where('user_id', Auth::id())
+            ->where('status', 'draft')
+            ->findOrFail($id);
+
+        // Simpan data ke session termasuk path file surat pengajuan yang sudah ada
+        session([
+            'step1_data' => [
+                'nama_lengkap'    => $loanRequest->nama_lengkap,
+                'email_peminjam'  => $loanRequest->email_peminjam,
+                'no_identitas'    => $loanRequest->no_identitas,
+                'no_hp'           => $loanRequest->no_hp,
+                'jabatan_peminjam' => $loanRequest->jabatan_peminjam,
+                'nama_instansi'   => $loanRequest->nama_instansi,
+                'jenis_instansi'  => $loanRequest->jenis_instansi,
+                'alamat_instansi' => $loanRequest->alamat_instansi,
+                'email_instansi'  => $loanRequest->email_instansi,
+                'telepon_instansi' => $loanRequest->telepon_instansi,
+            ],
+            'step2_data' => [
+                'tanggal_pinjam'    => $loanRequest->tanggal_pinjam,
+                'durasi_peminjaman' => $loanRequest->durasi_peminjaman,
+                'jumlah_buku'       => $loanRequest->jumlah_buku,
+                'category_ids'      => $loanRequest->categories->pluck('category_id')->toArray(),
+            ],
+            'existing_surat_pengajuan' => $loanRequest->surat_pengajuan, // Simpan path file lama
+            'draft_id'                 => $loanRequest->loan_request_id
+        ]);
+
+        return redirect()->route('user.peminjaman.step3')
+            ->with('info', 'Draft berhasil dimuat. Silakan lanjutkan pengajuan.');
+    }
+
+
+
+    // Method untuk submit langsung dari halaman detail draft
+    public function submitDraft($id)
+    {
+        $loanRequest = LoanRequest::where('user_id', Auth::id())
+            ->where('status', 'draft')
+            ->findOrFail($id);
+
+        // Validasi kelengkapan berkas sebelum submit resmi
+        if (!$loanRequest->surat_pengajuan) {
+            return redirect()->route('user.peminjaman.editDraft', $id)
+                ->with('error', 'Silakan unggah Surat Pengajuan terlebih dahulu sebelum melakukan submit.');
+        }
+
+        // Ubah status draft menjadi pending
+        $loanRequest->update([
+            'status' => 'pending'
+        ]);
+
+        return redirect()->route('user.loan_requests.show', $id)
+            ->with('success', 'Pengajuan peminjaman berhasil dikirim ke Admin.');
+    }
+
+    // Pastikan method destroy menghapus file storage jika ada
+    public function destroy($id)
+    {
+        $loanRequest = LoanRequest::where('user_id', Auth::id())->findOrFail($id);
+
+        if ($loanRequest->surat_pengajuan && Storage::disk('public')->exists($loanRequest->surat_pengajuan)) {
+            Storage::disk('public')->delete($loanRequest->surat_pengajuan);
+        }
+
         $loanRequest->delete();
-        return redirect()->route('user.loan_requests.index')->with('success', 'Dihapus');
+
+        return redirect()->route('user.loan_requests.index')
+            ->with('success', 'Data pengajuan/draft berhasil dihapus.');
     }
 }

@@ -17,9 +17,10 @@ class ApprovalController extends Controller
 {
     public function index()
     {
+        // Hanya ambil pengajuan yang berstatus 'pending' dan memiliki dokumen surat pengajuan
         $requests = LoanRequest::with(['user', 'categories'])
             ->where('status', 'pending')
-            ->whereNotNull('surat_pengajuan') // Kunci penahan data kosong
+            ->whereNotNull('surat_pengajuan')
             ->latest()
             ->get();
 

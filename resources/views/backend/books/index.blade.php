@@ -48,14 +48,32 @@
                     style="height:42px; display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; text-decoration:none;">Reset</a>
             @endif
         </form>
-        <a href="{{ route('admin.books.create') }}" class="btn-primary"
-            style="white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:6px; height:42px; box-sizing:border-box; text-decoration:none;">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.5">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-            Tambah Buku
-        </a>
+
+        {{-- WRAPPER UNTUK TOMBOL AKSI AGAR SEJAJAR --}}
+        <div style="display: flex; gap: 10px; align-items: center;">
+            {{-- Tombol Import Excel --}}
+            <button type="button" data-bs-toggle="modal" data-bs-target="#importModal"
+                style="white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:6px; height:42px; padding: 0 16px; border-radius: 8px; border: none; background: #10b981; color: white; cursor: pointer; font-weight: 600; box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                    stroke-width="2.5">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="17 8 12 3 7 8"></polyline>
+                    <line x1="12" y1="3" x2="12" y2="15"></line>
+                </svg>
+                Import Excel
+            </button>
+
+            {{-- Tombol Tambah Buku (Bawaan) --}}
+            <a href="{{ route('admin.books.create') }}" class="btn-primary"
+                style="white-space:nowrap; display:inline-flex; align-items:center; justify-content:center; gap:6px; height:42px; box-sizing:border-box; text-decoration:none;">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                    stroke-width="2.5">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+                Tambah Buku
+            </a>
+        </div>
     </div>
 
     {{-- TABLE CARD --}}
@@ -189,4 +207,61 @@
             </div>
 
         </div>
-    @endsection
+    </div> {{-- Penutup tag div pagination navigasi sebelumnya --}}
+
+    {{-- MODAL IMPORT EXCEL --}}
+    <div class="modal fade" id="importModal" tabindex="-1" aria-labelledby="importModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form action="{{ route('books.import') }}" method="POST" enctype="multipart/form-data"
+                class="modal-content" style="border-radius: 16px; border: none; box-shadow: 0 10px 25px rgba(0,0,0,0.1);">
+                @csrf
+                <div class="modal-header" style="border-bottom: 1px solid #f1f5f9; padding: 20px 24px;">
+                    <h5 class="modal-title" id="importModalLabel" style="font-weight: 700; color: #1e293b;">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#10b981"
+                            stroke-width="2.5" class="me-2" style="vertical-align: text-bottom;">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                            <line x1="16" y1="13" x2="8" y2="13"></line>
+                            <line x1="16" y1="17" x2="8" y2="17"></line>
+                            <polyline points="10 9 9 9 8 9"></polyline>
+                        </svg>
+                        Import Data Buku
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" style="padding: 24px;">
+                    <div class="mb-3">
+                        <label for="file_excel" class="form-label" style="font-weight: 600; color: #334155;">Upload File
+                            (Excel/CSV)</label>
+                        <input class="form-control" type="file" id="file_excel" name="file_excel"
+                            accept=".xlsx,.xls,.csv" required
+                            style="border-radius: 8px; border: 1px solid #cbd5e1; padding: 10px;">
+
+                        <div class="form-text mt-2" style="font-size: 13px; color: #64748b;">
+                            Ekstensi yang diizinkan: <strong>.xlsx, .xls, .csv</strong>. Maksimal ukuran file 10MB.
+                        </div>
+
+                        {{-- ✔️ TAUTAN DIPINDAHKAN KE SINI (DALAM MODAL BODY) --}}
+                        <a href="{{ route('books.template') }}" class="text-decoration-none d-inline-block mt-3"
+                            style="font-size: 13.5px; font-weight: 700; color: var(--primary-purple); background: rgba(0, 119, 182, 0.08); padding: 8px 12px; border-radius: 6px;">
+                            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+                                stroke-width="2.5" class="me-1" style="vertical-align: text-bottom;">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                                <polyline points="7 10 12 15 17 10"></polyline>
+                                <line x1="12" y1="15" x2="12" y2="3"></line>
+                            </svg>
+                            Download Template Excel
+                        </a>
+                    </div>
+                </div>
+                <div class="modal-footer" style="border-top: 1px solid #f1f5f9; padding: 16px 24px;">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"
+                        style="border-radius: 8px; font-weight: 600; padding: 10px 20px;">Batal</button>
+                    <button type="submit" class="btn btn-success"
+                        style="border-radius: 8px; font-weight: 600; background: #10b981; border: none; padding: 10px 20px;">Mulai
+                        Import</button>
+                </div>
+            </form>
+        </div>
+    </div>
+@endsection
